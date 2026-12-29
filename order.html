@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pesan KopiKu - Menu Online</title>
+  <style>
+    :root {
+      --bg: #f7f3ee;
+      --surface: #ffffff;
+      --surface-alt: #f0e8de;
+      --primary: #4a2c1d;
+      --primary-hover: #362015;
+      --accent: #2e5a44;
+      --accent-hover: #234635;
+      --warm: #d97736;
+      --danger: #b9382c;
+      --danger-bg: #fcebe9;
+      --text: #2a1d17;
+      --text-muted: #6e5a4f;
+      --border: #e3d6c8;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(74, 44, 29, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 90px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--warm);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+    }
+
+    .brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    main {
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 18px 16px;
+      flex: 1;
+    }
+
+    .search-box {
+      margin-bottom: 12px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 16px;
+    }
+
+    .chip {
+      padding: 7px 14px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .chip.active, .chip:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+
+    .menu-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      background: var(--surface);
+      cursor: pointer;
+      transition: 0.2s;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 118px;
+      box-shadow: 0 2px 8px rgba(74, 44, 29, 0.04);
+    }
+
+    .menu-item:hover {
+      border-color: var(--warm);
+      transform: translateY(-2px);
+    }
+
+    .menu-item.sold-out {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .menu-cat {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .menu-name {
+      font-weight: 700;
+      font-size: 0.96rem;
+      margin-top: 2px;
+    }
+
+    .menu-price {
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    .badge-ok { background: #e3f1ea; color: var(--accent); }
+    .badge-off { background: var(--danger-bg); color: var(--danger); }
+
+    /* Floating Cart Bar */
+    .cart-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 560px;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      z-index: 60;
+    }
+
+    .cart-bar.visible {
+      display: flex;
+    }
+
+    .cart-bar-info strong {
+      display: block;
+      font-size: 0.98rem;
+    }
+
+    .cart-bar-info span {
+      font-size: 0.78rem;
+      opacity: 0.85;
+    }
+
+    .cart-bar-btn {
+      background: var(--warm);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    .btn {
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-accent:hover { background: var(--accent-hover); }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--danger-bg); color: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; min-height: 32px; }
+    .btn-block { width: 100%; }
+
+    .form-group { margin-bottom: 12px; }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(30, 18, 12, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius);
+      max-width: 460px;
+      width: 100%;
+      padding: 20px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .option-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .opt-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.84rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .opt-btn.selected {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .topping-check {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .topping-check input { width: auto; margin-right: 8px; }
+
+    .qty-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      margin-bottom: 14px;
+    }
+
+    .qty-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .qty-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+      display: grid;
+      place-items: center;
+    }
+
+    .cart-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .summary-total {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--primary);
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      margin: 12px 0;
+    }
+
+    .receipt-box {
+      background: var(--bg);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.84rem;
+      white-space: pre-wrap;
+      margin: 10px 0 14px;
+      line-height: 1.45;
+    }
+
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 200;
+    }
+
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">☕</div>
+      <div>
+        <h1>KopiKu</h1>
+        <p>Pesan Kopi Online</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="search-box">
+      <input type="text" id="searchMenu" placeholder="Cari menu favoritmu..." oninput="renderMenu()" />
+    </div>
+    <div class="filter-bar" id="categoryFilter"></div>
+    <div class="menu-grid" id="menuGrid">
+      <p style="color:var(--text-muted); font-size:0.9rem;">Memuat menu...</p>
+    </div>
+  </main>
+
+  <!-- Floating Cart Bar -->
+  <div class="cart-bar" id="cartBar" onclick="openCartModal()">
+    <div class="cart-bar-info">
+      <strong id="cartBarTotal">Rp0</strong>
+      <span id="cartBarCount">0 item di keranjang</span>
+    </div>
+    <button type="button" class="cart-bar-btn">Lihat Pesanan</button>
+  </div>
+
+  <!-- MODAL KUSTOMISASI -->
+  <div class="modal-backdrop" id="customModal">
+    <div class="modal">
+      <div class="card-title">
+        <span id="modalMenuName">Nama Menu</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCustomModal()">✕</button>
+      </div>
+      <p id="modalMenuPrice" style="font-weight:700; color:var(--accent); margin-bottom:14px;">Rp0</p>
+
+      <div class="form-group">
+        <label>Ukuran</label>
+        <div class="option-group" id="sizeOptions">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('size', 'Regular', 0, this)">Regular</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('size', 'Large', 4000, this)">Large (+Rp4.000)</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Suhu</label>
+        <div class="option-group" id="tempOptions">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('temp', 'Es', 0, this)">Es</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('temp', 'Panas', 0, this)">Panas</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Level Gula</label>
+        <div class="option-group" id="sugarOptions">
+          <button type="button" class="opt-btn selected" onclick="selectOpt('sugar', 'Normal', 0, this)">Normal</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('sugar', 'Less Sugar', 0, this)">Less Sugar</button>
+          <button type="button" class="opt-btn" onclick="selectOpt('sugar', 'No Sugar', 0, this)">No Sugar</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Topping Tambahan</label>
+        <div id="modalToppingList"></div>
+      </div>
+
+      <div class="qty-row">
+        <div>
+          <div style="font-weight:700; font-size:0.9rem;">Jumlah</div>
+          <div style="font-size:0.75rem; color:var(--text-muted);">Pilih jumlah pesanan</div>
+        </div>
+        <div class="qty-controls">
+          <button type="button" class="qty-btn" onclick="changeModalQty(-1)">-</button>
+          <span id="modalQtyValue" style="min-width:24px; text-align:center; font-weight:800;">1</span>
+          <button type="button" class="qty-btn" onclick="changeModalQty(1)">+</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block" onclick="addCustomizedToCart()">Tambah ke Keranjang</button>
+    </div>
+  </div>
+
+  <!-- MODAL KERANJANG & CHECKOUT -->
+  <div class="modal-backdrop" id="cartModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>Keranjang Pesanan</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeCartModal()">✕</button>
+      </div>
+      <div id="cartList" style="max-height:240px; overflow-y:auto; margin-bottom:12px;"></div>
+
+      <form onsubmit="submitOrder(event)">
+        <div class="form-group">
+          <label for="custName">Nama Anda *</label>
+          <input type="text" id="custName" required placeholder="Contoh: Budi" />
+        </div>
+        <div class="form-group">
+          <label for="payMethod">Metode Bayar</label>
+          <select id="payMethod">
+            <option value="QRIS">QRIS</option>
+            <option value="Transfer">Transfer</option>
+            <option value="Tunai / COD">Tunai / COD</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="orderNote">Catatan / No. Meja / Alamat (Opsional)</label>
+          <input type="text" id="orderNote" placeholder="Contoh: Meja 4 / tanpa sedotan" />
+        </div>
+
+        <div class="summary-total">
+          <span>Total Bayar</span>
+          <span id="cartTotalText">Rp0</span>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-block" id="submitOrderBtn">Kirim Pesanan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI BERHASIL -->
+  <div class="modal-backdrop" id="successModal">
+    <div class="modal">
+      <div class="card-title">
+        <span>Pesanan Berhasil Dikirim!</span>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeSuccessModal()">✕</button>
+      </div>
+      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:8px;">
+        Terima kasih! Pesanan Anda sudah langsung masuk ke sistem kasir kami.
+      </p>
+      <div class="receipt-box" id="receiptText"></div>
+      <button type="button" class="btn btn-primary btn-block" onclick="closeSuccessModal()">Pesan Lagi</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+  <script>
+    // GANTI 3 BARIS DI BAWAH DENGAN NILAI ASLI DARI FIREBASE CONSOLE (sama seperti index.html)
+    const firebaseConfig = {
+      apiKey: "AIzaSyB8doqTmeta9rknlazu1GkSPOXxlm5IyNE",
+      authDomain: "pos-kopifa.firebaseapp.com",
+      databaseURL: "https://pos-kopifa-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "pos-kopifa",
+      storageBucket: "pos-kopifa.appspot.com",
+      messagingSenderId: "1012667653117",
+      appId: "1:1012667653117:web:fbf38e013f932df81a5794"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let menu = [];
+    let toppings = [];
+    let cart = [];
+    let activeCategory = 'Semua';
+    let currentCustom = null;
+
+    function formatRp(num) {
+      return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    // Muat menu & topping secara real-time (tanpa login)
+    function loadData() {
+      db.ref('kopiku/menu').on('value', (snapshot) => {
+        const data = snapshot.val();
+        menu = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
+        renderCategories();
+        renderMenu();
+      });
+
+      db.ref('kopiku/toppings').on('value', (snapshot) => {
+        const data = snapshot.val();
+        toppings = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
+      });
+    }
+
+    function renderCategories() {
+      const cats = ['Semua', ...new Set(menu.map(m => m.category))];
+      const bar = document.getElementById('categoryFilter');
+      bar.innerHTML = cats.map(c =>
+        `<button type="button" class="chip ${c === activeCategory ? 'active' : ''}" onclick="activeCategory='${c}'; renderCategories(); renderMenu();">${c}</button>`
+      ).join('');
+    }
+
+    function renderMenu() {
+      const q = document.getElementById('searchMenu').value.toLowerCase();
+      const grid = document.getElementById('menuGrid');
+      const filtered = menu.filter(m =>
+        (activeCategory === 'Semua' || m.category === activeCategory) &&
+        m.name.toLowerCase().includes(q)
+      );
+      if (filtered.length === 0) {
+        grid.innerHTML = '<p style="color:var(--text-muted); font-size:0.9rem;">Menu tidak ditemukan.</p>';
+        return;
+      }
+      grid.innerHTML = filtered.map(m => `
+        <div class="menu-item ${m.available ? '' : 'sold-out'}" onclick="${m.available ? `openCustomModal('${m.id}')` : ''}">
+          <div>
+            <div class="menu-cat">${m.category}</div>
+            <div class="menu-name">${m.name}</div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span class="menu-price">${formatRp(m.price)}</span>
+            <span class="badge ${m.available ? 'badge-ok' : 'badge-off'}">${m.available ? 'Ready' : 'Habis'}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function getModalToppingTotal() {
+      const ids = Array.from(document.querySelectorAll('.topping-cb:checked')).map(cb => cb.value);
+      return toppings.filter(t => ids.includes(t.id)).reduce((s, t) => s + Number(t.price), 0);
+    }
+
+    function updateModalPrice() {
+      if (!currentCustom) return;
+      const unitPrice = Number(currentCustom.item.price) + currentCustom.size.add + getModalToppingTotal();
+      const qty = Math.max(1, Number(currentCustom.qty || 1));
+      document.getElementById('modalMenuPrice').textContent =
+        qty > 1 ? `${formatRp(unitPrice * qty)} (${formatRp(unitPrice)} / biji)` : formatRp(unitPrice);
+    }
+
+    function changeModalQty(delta) {
+      if (!currentCustom) return;
+      currentCustom.qty = Math.max(1, (currentCustom.qty || 1) + delta);
+      document.getElementById('modalQtyValue').textContent = currentCustom.qty;
+      updateModalPrice();
+    }
+
+    function openCustomModal(id) {
+      const item = menu.find(m => m.id === id);
+      if (!item) return;
+      currentCustom = {
+        item,
+        size: { label: 'Regular', add: 0 },
+        temp: { label: 'Es', add: 0 },
+        sugar: { label: 'Normal', add: 0 },
+        qty: 1
+      };
+      document.getElementById('modalMenuName').textContent = item.name;
+      document.getElementById('modalQtyValue').textContent = '1';
+
+      ['sizeOptions', 'tempOptions', 'sugarOptions'].forEach(gid => {
+        const btns = document.querySelectorAll('#' + gid + ' .opt-btn');
+        btns.forEach((b, i) => b.classList.toggle('selected', i === 0));
+      });
+
+      const topList = document.getElementById('modalToppingList');
+      if (toppings.length === 0) {
+        topList.innerHTML = '<p style="font-size:0.84rem; color:var(--text-muted);">Tidak ada topping tambahan.</p>';
+      } else {
+        topList.innerHTML = toppings.map(t => `
+          <label class="topping-check">
+            <span style="display:flex; align-items:center;">
+              <input type="checkbox" value="${t.id}" class="topping-cb" onchange="updateModalPrice()" />
+              ${t.name}
+            </span>
+            <span style="font-weight:600; font-size:0.84rem;">+${formatRp(t.price)}</span>
+          </label>
+        `).join('');
+      }
+      updateModalPrice();
+      document.getElementById('customModal').classList.add('open');
+    }
+
+    function selectOpt(key, label, add, btn) {
+      currentCustom[key] = { label, add };
+      btn.parentElement.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      updateModalPrice();
+    }
+
+    function closeCustomModal() {
+      document.getElementById('customModal').classList.remove('open');
+      currentCustom = null;
+    }
+
+    function addCustomizedToCart() {
+      if (!currentCustom) return;
+      const ids = Array.from(document.querySelectorAll('.topping-cb:checked')).map(cb => cb.value);
+      const selectedToppings = toppings.filter(t => ids.includes(t.id));
+      const toppingTotal = selectedToppings.reduce((s, t) => s + Number(t.price), 0);
+      const unitPrice = Number(currentCustom.item.price) + currentCustom.size.add + toppingTotal;
+      const qty = Math.max(1, Number(currentCustom.qty || 1));
+      const details = [
+        currentCustom.size.label,
+        currentCustom.temp.label,
+        currentCustom.sugar.label,
+        ...selectedToppings.map(t => t.name)
+      ].join(', ');
+
+      cart.push({
+        id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 6),
+        name: currentCustom.item.name,
+        details,
+        unitPrice,
+        qty
+      });
+      closeCustomModal();
+      updateCartBar();
+      showToast(`Ditambahkan ${qty} ke keranjang`);
+    }
+
+    function updateCartBar() {
+      const bar = document.getElementById('cartBar');
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+      const totalPrice = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      if (totalQty > 0) {
+        bar.classList.add('visible');
+        document.getElementById('cartBarTotal').textContent = formatRp(totalPrice);
+        document.getElementById('cartBarCount').textContent = `${totalQty} item di keranjang`;
+      } else {
+        bar.classList.remove('visible');
+      }
+    }
+
+    function openCartModal() {
+      renderCartModal();
+      document.getElementById('cartModal').classList.add('open');
+    }
+
+    function closeCartModal() {
+      document.getElementById('cartModal').classList.remove('open');
+    }
+
+    function renderCartModal() {
+      const list = document.getElementById('cartList');
+      if (cart.length === 0) {
+        list.innerHTML = '<p style="text-align:center; color:var(--text-muted); padding:14px 0;">Keranjang kosong</p>';
+      } else {
+        list.innerHTML = cart.map((c, idx) => `
+          <div class="cart-item">
+            <div style="font-size:0.88rem;">
+              <strong>${c.name}</strong>
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">${c.details}</div>
+              <div style="font-weight:700; color:var(--primary); margin-top:4px;">${formatRp(c.unitPrice * c.qty)}</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, -1)">-</button>
+              <span style="min-width:18px; text-align:center; font-weight:700;">${c.qty}</span>
+              <button type="button" class="qty-btn" onclick="changeCartQty(${idx}, 1)">+</button>
+            </div>
+          </div>
+        `).join('');
+      }
+      const total = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      document.getElementById('cartTotalText').textContent = formatRp(total);
+    }
+
+    function changeCartQty(idx, delta) {
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCartModal();
+      updateCartBar();
+      if (cart.length === 0) closeCartModal();
+    }
+
+    function submitOrder(e) {
+      e.preventDefault();
+      if (cart.length === 0) return;
+
+      const btn = document.getElementById('submitOrderBtn');
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const tx = {
+        id: 'ORD-' + Date.now().toString().slice(-6),
+        date: new Date().toISOString(),
+        customer: document.getElementById('custName').value.trim() || 'Pelanggan',
+        note: document.getElementById('orderNote').value.trim(),
+        payment: document.getElementById('payMethod').value,
+        items: JSON.parse(JSON.stringify(cart)),
+        subtotal,
+        shipping: 0,
+        total: subtotal
+      };
+
+      // Kirim pesanan baru ke Firebase menggunakan push() agar tidak menimpa data lain
+      db.ref('kopiku/transactions').push(tx)
+        .then(() => {
+          const lines = [
+            '=== PESANAN KOPIKU ===',
+            `No. Pesanan: ${tx.id}`,
+            `Nama: ${tx.customer}`,
+            `Metode: ${tx.payment}`,
+            '----------------------',
+            ...tx.items.map(i => `${i.name} x${i.qty} = ${formatRp(i.unitPrice * i.qty)}`),
+            '----------------------',
+            `TOTAL: ${formatRp(tx.total)}`
+          ];
+          if (tx.note) lines.push(`Catatan: ${tx.note}`);
+          document.getElementById('receiptText').textContent = lines.join('
+');
+
+          cart = [];
+          document.getElementById('custName').value = '';
+          document.getElementById('orderNote').value = '';
+          updateCartBar();
+          closeCartModal();
+          document.getElementById('successModal').classList.add('open');
+        })
+        .catch(() => {
+          showToast('Gagal mengirim pesanan. Coba lagi.');
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Pesanan';
+        });
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('successModal').classList.remove('open');
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
