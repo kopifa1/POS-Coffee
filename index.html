@@ -1296,10 +1296,10 @@
     // Strip any IP/device/host/user-agent lines from receipt output
     function sanitizeReceiptText(raw) {
       return String(raw || '')
-        .split('
+        .split('\n')
 ')
         .filter(line => !/(ip\s*(address|device|client)|device\s*id|user[\s_-]?agent|host|mac\s*address)/i.test(line))
-        .join('
+        .join('\n')
 ');
     }
 
