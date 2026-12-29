@@ -837,8 +837,7 @@
             `TOTAL: ${formatRp(tx.total)}`
           ];
           if (tx.note) lines.push(`Catatan: ${tx.note}`);
-          document.getElementById('receiptText').textContent = lines.join('
-');
+          document.getElementById('receiptText').textContent = lines.join('\n');
 
           cart = [];
           document.getElementById('custName').value = '';
