@@ -1320,8 +1320,8 @@
       lines.push(`TOTAL: ${formatRp(tx.total)}`);
       if (tx.note) lines.push(`Catatan: ${tx.note}`);
       lines.push('Terima kasih sudah memesan!');
-      return sanitizeReceiptText(lines.join('
-'));
+      return sanitizeReceiptText(lines.join('\n'));
+      
     }
 
     function checkout() {
