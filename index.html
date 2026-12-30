@@ -917,31 +917,97 @@
     <section id="tab-reports" class="tab-section">
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-label">Transaksi Hari Ini</div>
-          <div class="stat-value" id="statTodayCount">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Omzet Hari Ini</div>
+          <div class="stat-label">Pemasukan Hari Ini</div>
           <div class="stat-value" id="statTodayRevenue">Rp0</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"><span id="statTodayCount">0</span> transaksi</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Total Semua Transaksi</div>
-          <div class="stat-value" id="statAllCount">0</div>
+          <div class="stat-label">Pengeluaran Hari Ini</div>
+          <div class="stat-value" id="statTodayExpense" style="color:var(--danger);">Rp0</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"><span id="statTodayExpenseCount">0</span> catatan</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Laba Bersih Hari Ini</div>
+          <div class="stat-value" id="statTodayNet">Rp0</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Pemasukan - Pengeluaran</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Total Omzet Keseluruhan</div>
           <div class="stat-value" id="statAllRevenue">Rp0</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;"><span id="statAllCount">0</span> transaksi</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">
+          <span>Filter Laporan &amp; Export</span>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="date" id="filterDate" style="width:auto;" onchange="renderReports()" />
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('filterDate').value=''; renderReports();">Semua Tanggal</button>
+            <button type="button" class="btn btn-accent btn-sm" onclick="exportCSV()">Export CSV Lengkap</button>
+          </div>
+        </div>
+        <p style="font-size:0.82rem; color:var(--text-muted);">
+          Menampilkan ringkasan pemasukan, pengeluaran, laba bersih, serta rekap botol keluar per menu sesuai tanggal yang dipilih.
+        </p>
+      </div>
+
+      <div class="manage-grid" style="margin-bottom:20px;">
+        <!-- Rekap Botol per Menu -->
+        <div class="card">
+          <div class="card-title">
+            <span>Rekap Botol Terjual per Menu</span>
+            <span class="badge badge-ok" id="totalBottlesBadge">0 botol</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Nama Menu</th><th>Botol Keluar</th><th>Omzet</th></tr>
+              </thead>
+              <tbody id="menuRecapTable"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Catat Pengeluaran Harian -->
+        <div class="card">
+          <div class="card-title">Catat Pengeluaran Harian</div>
+          <form onsubmit="saveExpenseItem(event)" style="margin-bottom:14px;">
+            <input type="hidden" id="editExpenseId" />
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="form-group">
+                <label for="expenseDate">Tanggal</label>
+                <input type="date" id="expenseDate" required />
+              </div>
+              <div class="form-group">
+                <label for="expenseAmount">Nominal (Rp)</label>
+                <input type="number" id="expenseAmount" required min="0" placeholder="25000" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="expenseDesc">Keterangan Pengeluaran</label>
+              <input type="text" id="expenseDesc" required placeholder="Contoh: Beli es batu, gula aren, botol" />
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="submit" class="btn btn-primary" id="expenseSubmitBtn">Simpan Pengeluaran</button>
+              <button type="button" class="btn btn-outline" id="expenseCancelBtn" style="display:none;" onclick="resetExpenseForm()">Batal</button>
+            </div>
+          </form>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Tanggal</th><th>Keterangan</th><th>Nominal</th><th>Aksi</th></tr>
+              </thead>
+              <tbody id="expensesTable"></tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
           <span>Riwayat Transaksi</span>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input type="date" id="filterDate" style="width:auto;" onchange="renderReports()" />
-            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('filterDate').value=''; renderReports();">Semua</button>
-            <button type="button" class="btn btn-accent btn-sm" onclick="exportCSV()">Export CSV</button>
-          </div>
         </div>
         <div class="table-wrap">
           <table>
@@ -1108,6 +1174,7 @@
     let menu = [];
     let toppings = [];
     let transactions = [];
+    let expenses = [];
     let cart = [];
     let activeCategory = 'Semua';
     let currentCustom = null;
@@ -1175,6 +1242,17 @@
         renderReports();
       });
 
+      db.ref('kopiku/expenses').on('value', (snapshot) => {
+        const data = snapshot.val();
+        expenses = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
+        renderReports();
+      });
+
+      const expDateEl = document.getElementById('expenseDate');
+      if (expDateEl && !expDateEl.value) {
+        expDateEl.value = new Date().toISOString().slice(0, 10);
+      }
+
       db.ref('kopiku/settings').on('value', (snapshot) => {
         const s = snapshot.val() || { showSize: true, showTemp: true };
         const elSize = document.getElementById('toggleShowSize');
@@ -1195,7 +1273,8 @@
     function saveData() {
       db.ref('kopiku/menu').set(menu);
       db.ref('kopiku/toppings').set(toppings);
-      db.ref('kopiku/transactions').set(transactions)
+      db.ref('kopiku/transactions').set(transactions);
+      db.ref('kopiku/expenses').set(expenses)
         .catch(() => showToast('Gagal terhubung ke database online'));
     }
 
@@ -1607,16 +1686,127 @@
       document.getElementById('toppingCancelBtn').style.display = 'none';
     }
 
+    function getMenuRecap(txList) {
+      const map = {};
+      txList.forEach(t => {
+        (t.items || []).forEach(i => {
+          const name = i.name || 'Menu';
+          if (!map[name]) map[name] = { name, qty: 0, revenue: 0 };
+          map[name].qty += Number(i.qty || 0);
+          map[name].revenue += Number(i.unitPrice || 0) * Number(i.qty || 0);
+        });
+      });
+      return Object.values(map).sort((a, b) => b.qty - a.qty);
+    }
+
+    function saveExpenseItem(e) {
+      e.preventDefault();
+      const id = document.getElementById('editExpenseId').value;
+      const obj = {
+        id: id || 'exp_' + Date.now(),
+        date: document.getElementById('expenseDate').value || new Date().toISOString().slice(0, 10),
+        desc: document.getElementById('expenseDesc').value.trim(),
+        amount: Number(document.getElementById('expenseAmount').value || 0)
+      };
+      if (id) {
+        const idx = expenses.findIndex(x => x.id === id);
+        if (idx > -1) expenses[idx] = obj;
+        showToast('Pengeluaran diperbarui');
+      } else {
+        expenses.unshift(obj);
+        showToast('Pengeluaran dicatat');
+      }
+      saveData();
+      resetExpenseForm();
+      renderReports();
+    }
+
+    function editExpense(id) {
+      const x = expenses.find(e => e.id === id);
+      if (!x) return;
+      document.getElementById('editExpenseId').value = x.id;
+      document.getElementById('expenseDate').value = x.date;
+      document.getElementById('expenseDesc').value = x.desc;
+      document.getElementById('expenseAmount').value = x.amount;
+      document.getElementById('expenseSubmitBtn').textContent = 'Simpan Perubahan';
+      document.getElementById('expenseCancelBtn').style.display = 'inline-flex';
+    }
+
+    function deleteExpense(id) {
+      expenses = expenses.filter(x => x.id !== id);
+      saveData();
+      renderReports();
+      showToast('Pengeluaran dihapus');
+    }
+
+    function resetExpenseForm() {
+      document.getElementById('editExpenseId').value = '';
+      document.getElementById('expenseDesc').value = '';
+      document.getElementById('expenseAmount').value = '';
+      document.getElementById('expenseDate').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('expenseSubmitBtn').textContent = 'Simpan Pengeluaran';
+      document.getElementById('expenseCancelBtn').style.display = 'none';
+    }
+
     function renderReports() {
       const todayStr = new Date().toISOString().slice(0, 10);
-      const todayTx = transactions.filter(t => t.date.slice(0, 10) === todayStr);
+      const todayTx = transactions.filter(t => (t.date || '').slice(0, 10) === todayStr);
+      const todayExp = expenses.filter(e => (e.date || '').slice(0, 10) === todayStr);
+
+      const todayRevenue = todayTx.reduce((s, t) => s + Number(t.total || 0), 0);
+      const todayExpense = todayExp.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const todayNet = todayRevenue - todayExpense;
+
       document.getElementById('statTodayCount').textContent = todayTx.length;
-      document.getElementById('statTodayRevenue').textContent = formatRp(todayTx.reduce((s, t) => s + t.total, 0));
+      document.getElementById('statTodayRevenue').textContent = formatRp(todayRevenue);
+      document.getElementById('statTodayExpenseCount').textContent = todayExp.length;
+      document.getElementById('statTodayExpense').textContent = formatRp(todayExpense);
+      const netEl = document.getElementById('statTodayNet');
+      netEl.textContent = formatRp(todayNet);
+      netEl.style.color = todayNet < 0 ? 'var(--danger)' : 'var(--primary)';
+
       document.getElementById('statAllCount').textContent = transactions.length;
-      document.getElementById('statAllRevenue').textContent = formatRp(transactions.reduce((s, t) => s + t.total, 0));
+      document.getElementById('statAllRevenue').textContent = formatRp(transactions.reduce((s, t) => s + Number(t.total || 0), 0));
 
       const fDate = document.getElementById('filterDate').value;
-      const list = fDate ? transactions.filter(t => t.date.slice(0, 10) === fDate) : transactions;
+      const list = fDate ? transactions.filter(t => (t.date || '').slice(0, 10) === fDate) : transactions;
+      const expList = fDate ? expenses.filter(e => (e.date || '').slice(0, 10) === fDate) : expenses;
+
+      // Render Rekap Botol per Menu
+      const recap = getMenuRecap(list);
+      const totalBottles = recap.reduce((s, r) => s + r.qty, 0);
+      document.getElementById('totalBottlesBadge').textContent = `${totalBottles} botol`;
+      const recapTbody = document.getElementById('menuRecapTable');
+      if (recap.length === 0) {
+        recapTbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--text-muted);">Belum ada menu terjual.</td></tr>';
+      } else {
+        recapTbody.innerHTML = recap.map(r => `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td><span class="badge badge-ok">${r.qty} botol</span></td>
+            <td>${formatRp(r.revenue)}</td>
+          </tr>
+        `).join('');
+      }
+
+      // Render Expenses Table
+      const expTbody = document.getElementById('expensesTable');
+      if (expList.length === 0) {
+        expTbody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:var(--text-muted);">Belum ada pengeluaran.</td></tr>';
+      } else {
+        expTbody.innerHTML = expList.map(e => `
+          <tr>
+            <td>${e.date}</td>
+            <td><strong>${e.desc}</strong></td>
+            <td style="color:var(--danger); font-weight:700;">${formatRp(e.amount)}</td>
+            <td style="white-space:nowrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="editExpense('${e.id}')">Edit</button>
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteExpense('${e.id}')">Hapus</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
       const tbody = document.getElementById('transactionsTable');
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada transaksi.</td></tr>';
@@ -1672,29 +1862,66 @@
     }
 
     function exportCSV() {
-      if (transactions.length === 0) { showToast('Belum ada data transaksi'); return; }
-      const headers = ['ID', 'Tanggal', 'Pelanggan', 'Metode', 'Items', 'Subtotal', 'Ongkir', 'Total', 'Catatan'];
-      const rows = transactions.map(t => [
-        t.id,
-        new Date(t.date).toLocaleString('id-ID'),
-        t.customer,
-        t.payment,
-        t.items.map(i => `${i.name} x${i.qty} (${i.details})`).join('; '),
-        t.subtotal,
-        t.shipping,
-        t.total,
-        t.note || ''
-      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-      const csv = [headers.join(','), ...rows].join('\n');
+      const fDate = document.getElementById('filterDate').value;
+      const txList = fDate ? transactions.filter(t => (t.date || '').slice(0, 10) === fDate) : transactions;
+      const expList = fDate ? expenses.filter(e => (e.date || '').slice(0, 10) === fDate) : expenses;
+      if (txList.length === 0 && expList.length === 0) {
+        showToast('Belum ada data untuk diekspor');
+        return;
+      }
+
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const totalPemasukan = txList.reduce((s, t) => s + Number(t.total || 0), 0);
+      const totalPengeluaran = expList.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const labaBersih = totalPemasukan - totalPengeluaran;
+      const recap = getMenuRecap(txList);
+
+      const out = [];
+      out.push(['RINGKASAN LAPORAN KOPIFA POS', fDate ? `Tanggal: ${fDate}` : 'Semua Tanggal'].map(esc).join(','));
+      out.push(['Total Pemasukan', totalPemasukan].map(esc).join(','));
+      out.push(['Total Pengeluaran', totalPengeluaran].map(esc).join(','));
+      out.push(['Laba Bersih', labaBersih].map(esc).join(','));
+      out.push('');
+
+      out.push(['REKAP BOTOL KELUAR PER MENU'].map(esc).join(','));
+      out.push(['Nama Menu', 'Jumlah Botol Keluar', 'Total Omzet'].map(esc).join(','));
+      recap.forEach(r => out.push([r.name, r.qty, r.revenue].map(esc).join(',')));
+      out.push('');
+
+      out.push(['DETAIL RIWAYAT TRANSAKSI'].map(esc).join(','));
+      out.push(['ID', 'Tanggal', 'Pelanggan', 'Metode', 'Status', 'Items', 'Subtotal', 'Ongkir', 'Total', 'Catatan'].map(esc).join(','));
+      txList.forEach(t => {
+        out.push([
+          t.id,
+          new Date(t.date).toLocaleString('id-ID'),
+          t.customer,
+          t.payment,
+          t.status || 'Lunas',
+          (t.items || []).map(i => `${i.name} x${i.qty} (${i.details})`).join('; '),
+          t.subtotal,
+          t.shipping,
+          t.total,
+          t.note || ''
+        ].map(esc).join(','));
+      });
+      out.push('');
+
+      out.push(['DETAIL RIWAYAT PENGELUARAN'].map(esc).join(','));
+      out.push(['ID', 'Tanggal', 'Keterangan', 'Nominal'].map(esc).join(','));
+      expList.forEach(e => {
+        out.push([e.id, e.date, e.desc, e.amount].map(esc).join(','));
+      });
+
+      const csv = out.join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `kopifa-pos-laporan-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `kopifa-pos-laporan-${fDate || new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 
     function exportJSON() {
-      const payload = { version: 3, exportedAt: new Date().toISOString(), menu, toppings, transactions };
+      const payload = { version: 4, exportedAt: new Date().toISOString(), menu, toppings, transactions, expenses };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1713,6 +1940,7 @@
           if (Array.isArray(data.menu)) menu = data.menu;
           if (Array.isArray(data.toppings)) toppings = data.toppings;
           if (Array.isArray(data.transactions)) transactions = data.transactions;
+          if (Array.isArray(data.expenses)) expenses = data.expenses;
           saveData();
           renderCategories();
           renderPOSMenu();
@@ -1740,6 +1968,7 @@
       menu = [...DEFAULT_MENU];
       toppings = [...DEFAULT_TOPPINGS];
       transactions = [];
+      expenses = [];
       saveData();
       cart = [];
       closeResetModal();
