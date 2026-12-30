@@ -874,7 +874,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Waktu</th><th>Pelanggan</th><th>Item</th><th>Metode</th><th>Total</th><th>Aksi</th></tr>
+              <tr><th>Waktu</th><th>Pelanggan</th><th>Item</th><th>Metode &amp; Status</th><th>Total</th><th>Aksi</th></tr>
             </thead>
             <tbody id="transactionsTable"></tbody>
           </table>
@@ -1565,19 +1565,29 @@
         tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Belum ada transaksi.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map(t => `
+      tbody.innerHTML = list.map(t => {
+        const isPaid = t.status === 'Lunas';
+        const statusLabel = t.status || 'Lunas';
+        return `
         <tr>
           <td>${new Date(t.date).toLocaleString('id-ID')}</td>
           <td><strong>${t.customer}</strong>${t.note ? `<div style="font-size:0.75rem; color:var(--text-muted);">${t.note}</div>` : ''}</td>
           <td>${t.items.map(i => `${i.name} x${i.qty}`).join('<br>')}</td>
-          <td>${t.payment}</td>
+          <td>
+            ${t.payment}
+            <div style="margin-top:4px;">
+              <span class="badge ${isPaid ? 'badge-ok' : 'badge-off'}">${statusLabel}</span>
+            </div>
+          </td>
           <td><strong>${formatRp(t.total)}</strong></td>
           <td style="white-space:nowrap;">
+            ${!isPaid ? `<button type="button" class="btn btn-accent btn-sm" onclick="markAsPaid('${t.id}')">Tandai Lunas</button>` : ''}
             <button type="button" class="btn btn-outline btn-sm" onclick="viewReceipt('${t.id}')">Struk</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="deleteTx('${t.id}')">Hapus</button>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function viewReceipt(id) {
@@ -1592,6 +1602,16 @@
       saveData();
       renderReports();
       showToast('Transaksi dihapus');
+    }
+
+    function markAsPaid(id) {
+      const idx = transactions.findIndex(t => t.id === id);
+      if (idx > -1) {
+        transactions[idx].status = 'Lunas';
+        saveData();
+        renderReports();
+        showToast(`Pesanan ${id} ditandai Lunas!`);
+      }
     }
 
     function exportCSV() {
