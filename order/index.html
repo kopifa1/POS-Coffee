@@ -553,18 +553,33 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIRMASI BERHASIL -->
+  <!-- MODAL KONFIRMASI BERHASIL & QRIS -->
   <div class="modal-backdrop" id="successModal">
-    <div class="modal">
+    <div class="modal" style="text-align:center;">
       <div class="card-title">
-        <span>Pesanan Berhasil Dikirim!</span>
+        <span>Selesaikan Pembayaran</span>
         <button type="button" class="btn btn-outline btn-sm" onclick="closeSuccessModal()">✕</button>
       </div>
-      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:8px;">
-        Terima kasih! Pesanan Anda sudah langsung masuk ke sistem kasir kami.
+      <p style="font-size:0.86rem; color:var(--text-muted); margin-bottom:6px;">
+        Total yang harus dibayar:
       </p>
-      <div class="receipt-box" id="receiptText"></div>
-      <button type="button" class="btn btn-primary btn-block" onclick="closeSuccessModal()">Pesan Lagi</button>
+      <div id="qrisTotalAmount" style="font-size:1.5rem; font-weight:800; color:var(--primary); margin-bottom:10px;">
+        Rp0
+      </div>
+
+      <div id="qrisBox" style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:12px;">
+        <img src="qris.jpg" alt="QRIS Pembayaran" style="max-width:220px; width:100%; border-radius:8px; display:block; margin:0 auto;" />
+        <p style="font-size:0.75rem; color:var(--text-muted); margin-top:8px;">
+          Scan QRIS di atas dengan e-wallet / m-banking Anda
+        </p>
+      </div>
+
+      <div class="receipt-box" id="receiptText" style="text-align:left;"></div>
+
+      <a id="waConfirmBtn" href="#" target="_blank" class="btn btn-accent btn-block" style="text-decoration:none; margin-bottom:8px;">
+        Konfirmasi via WhatsApp
+      </a>
+      <button type="button" class="btn btn-outline btn-block" onclick="closeSuccessModal()">Selesai / Pesan Lagi</button>
     </div>
   </div>
 
@@ -827,12 +842,14 @@
       btn.textContent = 'Mengirim...';
 
       const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.qty, 0);
+      const paymentMethod = document.getElementById('payMethod').value;
       const tx = {
         id: 'ORD-' + Date.now().toString().slice(-6),
         date: new Date().toISOString(),
         customer: document.getElementById('custName').value.trim() || 'Pelanggan',
         note: document.getElementById('orderNote').value.trim(),
-        payment: document.getElementById('payMethod').value,
+        payment: paymentMethod,
+        status: paymentMethod === 'QRIS' ? 'Menunggu Bayar' : 'Menunggu Konfirmasi',
         items: JSON.parse(JSON.stringify(cart)),
         subtotal,
         shipping: 0,
@@ -854,6 +871,26 @@
           ];
           if (tx.note) lines.push(`Catatan: ${tx.note}`);
           document.getElementById('receiptText').textContent = lines.join('\n');
+
+          // Tampilkan nominal & gambar QRIS hanya jika pilih QRIS
+          document.getElementById('qrisTotalAmount').textContent = formatRp(tx.total);
+          document.getElementById('qrisBox').style.display = tx.payment === 'QRIS' ? 'block' : 'none';
+
+          // Buat link WhatsApp otomatis
+          const ADMIN_WA = '6285694464868';
+          const waMsg = [
+            `Halo Admin KopiKu, saya mau konfirmasi pesanan:`,
+            `No. Pesanan: ${tx.id}`,
+            `Nama: ${tx.customer}`,
+            `Total: ${formatRp(tx.total)}`,
+            `Metode: ${tx.payment}`,
+            tx.note ? `Catatan: ${tx.note}` : '',
+            ``,
+            `Berikut saya lampirkan bukti pembayarannya.`
+          ].filter(Boolean).join('\n');
+
+          document.getElementById('waConfirmBtn').href =
+            `https://wa.me/${ADMIN_WA}?text=${encodeURIComponent(waMsg)}`;
 
           cart = [];
           document.getElementById('custName').value = '';
