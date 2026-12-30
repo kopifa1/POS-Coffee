@@ -470,7 +470,7 @@
       </div>
       <p id="modalMenuPrice" style="font-weight:700; color:var(--accent); margin-bottom:14px;">Rp0</p>
 
-      <div class="form-group">
+      <div class="form-group" id="sizeGroup">
         <label>Ukuran</label>
         <div class="option-group" id="sizeOptions">
           <button type="button" class="opt-btn selected" onclick="selectOpt('size', 'Regular', 0, this)">Regular</button>
@@ -478,7 +478,7 @@
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-group" id="tempGroup">
         <label>Suhu</label>
         <div class="option-group" id="tempOptions">
           <button type="button" class="opt-btn selected" onclick="selectOpt('temp', 'Es', 0, this)">Es</button>
@@ -575,7 +575,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 
   <script>
-    // GANTI 3 BARIS DI BAWAH DENGAN NILAI ASLI DARI FIREBASE CONSOLE (sama seperti index.html)
     const firebaseConfig = {
       apiKey: "AIzaSyB8doqTmeta9rknlazu1GkSPOXxlm5IyNE",
       authDomain: "pos-kopifa.firebaseapp.com",
@@ -594,6 +593,7 @@
     let cart = [];
     let activeCategory = 'Semua';
     let currentCustom = null;
+    let variantSettings = { showSize: true, showTemp: true };
 
     function formatRp(num) {
       return 'Rp' + Number(num || 0).toLocaleString('id-ID');
@@ -606,7 +606,14 @@
       setTimeout(() => el.classList.remove('show'), 2200);
     }
 
-    // Muat menu & topping secara real-time (tanpa login)
+    function applyVariantVisibility() {
+      const sizeEl = document.getElementById('sizeGroup');
+      const tempEl = document.getElementById('tempGroup');
+      if (sizeEl) sizeEl.style.display = variantSettings.showSize !== false ? '' : 'none';
+      if (tempEl) tempEl.style.display = variantSettings.showTemp !== false ? '' : 'none';
+    }
+
+    // Muat menu, topping & pengaturan varian secara real-time (tanpa login)
     function loadData() {
       db.ref('kopiku/menu').on('value', (snapshot) => {
         const data = snapshot.val();
@@ -618,6 +625,12 @@
       db.ref('kopiku/toppings').on('value', (snapshot) => {
         const data = snapshot.val();
         toppings = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
+      });
+
+      db.ref('kopiku/settings').on('value', (snapshot) => {
+        const data = snapshot.val();
+        variantSettings = data || { showSize: true, showTemp: true };
+        applyVariantVisibility();
       });
     }
 
@@ -706,6 +719,7 @@
           </label>
         `).join('');
       }
+      applyVariantVisibility();
       updateModalPrice();
       document.getElementById('customModal').classList.add('open');
     }
@@ -727,14 +741,16 @@
       const ids = Array.from(document.querySelectorAll('.topping-cb:checked')).map(cb => cb.value);
       const selectedToppings = toppings.filter(t => ids.includes(t.id));
       const toppingTotal = selectedToppings.reduce((s, t) => s + Number(t.price), 0);
-      const unitPrice = Number(currentCustom.item.price) + currentCustom.size.add + toppingTotal;
+      const sizeAdd = variantSettings.showSize !== false ? currentCustom.size.add : 0;
+      const unitPrice = Number(currentCustom.item.price) + sizeAdd + toppingTotal;
       const qty = Math.max(1, Number(currentCustom.qty || 1));
-      const details = [
-        currentCustom.size.label,
-        currentCustom.temp.label,
-        currentCustom.sugar.label,
-        ...selectedToppings.map(t => t.name)
-      ].join(', ');
+
+      const detailsList = [];
+      if (variantSettings.showSize !== false) detailsList.push(currentCustom.size.label);
+      if (variantSettings.showTemp !== false) detailsList.push(currentCustom.temp.label);
+      detailsList.push(currentCustom.sugar.label);
+      selectedToppings.forEach(t => detailsList.push(t.name));
+      const details = detailsList.join(', ');
 
       cart.push({
         id: 'c_' + Date.now() + Math.random().toString(36).slice(2, 6),
