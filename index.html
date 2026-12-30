@@ -744,6 +744,22 @@
 
     <!-- TAB 2: KELOLA MENU & TOPPING -->
     <section id="tab-manage" class="tab-section">
+      <div class="card" style="margin-bottom: 20px;">
+        <div class="card-title" style="margin-bottom: 10px;">Pengaturan Varian di Halaman Customer</div>
+        <div style="display:flex; gap:18px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.9rem; color:var(--text);">
+            <input type="checkbox" id="toggleShowSize" onchange="saveVariantSettings()" style="width:auto; transform:scale(1.15);" checked />
+            Tampilkan pilihan Ukuran (Regular / Large)
+          </label>
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.9rem; color:var(--text);">
+            <input type="checkbox" id="toggleShowTemp" onchange="saveVariantSettings()" style="width:auto; transform:scale(1.15);" checked />
+            Tampilkan pilihan Suhu (Es / Panas)
+          </label>
+        </div>
+        <p style="font-size:0.78rem; color:var(--text-muted); margin-top:8px;">
+          Jika dimatikan, pilihan tersebut akan disembunyikan otomatis di halaman pemesanan customer (<code>/order/</code>), tetapi di halaman Admin ini tetap bisa diatur.
+        </p>
+      </div>
       <div class="manage-grid">
         <!-- Kelola Menu -->
         <div class="card">
@@ -1093,6 +1109,23 @@
         transactions = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
         renderReports();
       });
+
+      // Sinkronisasi Pengaturan Varian (Ukuran & Suhu)
+      db.ref('kopiku/settings').on('value', (snapshot) => {
+        const s = snapshot.val() || { showSize: true, showTemp: true };
+        const elSize = document.getElementById('toggleShowSize');
+        const elTemp = document.getElementById('toggleShowTemp');
+        if (elSize) elSize.checked = s.showSize !== false;
+        if (elTemp) elTemp.checked = s.showTemp !== false;
+      });
+    }
+
+    function saveVariantSettings() {
+      const showSize = document.getElementById('toggleShowSize').checked;
+      const showTemp = document.getElementById('toggleShowTemp').checked;
+      db.ref('kopiku/settings').set({ showSize, showTemp })
+        .then(() => showToast('Pengaturan varian disimpan!'))
+        .catch(() => showToast('Gagal menyimpan pengaturan varian'));
     }
 
     function saveData() {
