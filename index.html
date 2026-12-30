@@ -1389,11 +1389,9 @@
 
     function sanitizeReceiptText(raw) {
       return String(raw || '')
-        .split('
-')
+        .split('\n')
         .filter(line => !/(ip\s*(address|device|client)|device\s*id|user[\s_-]?agent|host|mac\s*address)/i.test(line))
-        .join('
-');
+        .join('\n');
     }
 
     function buildReceipt(tx) {
@@ -1415,8 +1413,7 @@
       lines.push(`TOTAL: ${formatRp(tx.total)}`);
       if (tx.note) lines.push(`Catatan: ${tx.note}`);
       lines.push('Terima kasih sudah memesan di Kopifa!');
-      return sanitizeReceiptText(lines.join('
-'));
+      return sanitizeReceiptText(lines.join('\n'));
     }
 
     function checkout() {
@@ -1688,8 +1685,7 @@
         t.total,
         t.note || ''
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
-      const csv = [headers.join(','), ...rows].join('
-');
+      const csv = [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
