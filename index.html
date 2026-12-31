@@ -1092,9 +1092,20 @@
         </div>
       </div>
 
-      <div class="card" style="margin-bottom:20px; max-width:560px;">
-        <div class="card-title">Distribusi Bintang</div>
-        <div id="reviewDistContainer"></div>
+      <div class="manage-grid" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">Distribusi Bintang</div>
+          <div id="reviewDistContainer"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">
+            <span>Top 3 Best Menu (Berdasarkan Rating)</span>
+            <span class="badge badge-ok">Favorit</span>
+          </div>
+          <div id="topMenuReviewsContainer">
+            <p style="font-size:0.86rem; color:var(--text-muted);">Belum ada menu yang diulas.</p>
+          </div>
+        </div>
       </div>
 
       <div class="card">
@@ -2218,6 +2229,45 @@
           `);
         }
         distEl.innerHTML = rows.join('');
+      }
+
+      // Hitung Top 3 Best Menu berdasarkan rating bintang
+      const topMenuEl = document.getElementById('topMenuReviewsContainer');
+      if (topMenuEl) {
+        const menuMap = {};
+        reviews.forEach(r => {
+          const raw = String(r.menu || '').trim();
+          if (!raw) return;
+          const key = raw.toLowerCase();
+          if (!menuMap[key]) {
+            menuMap[key] = { name: raw, count: 0, totalRating: 0 };
+          }
+          menuMap[key].count += 1;
+          menuMap[key].totalRating += Number(r.rating || 0);
+        });
+
+        const top3 = Object.values(menuMap)
+          .map(m => ({ ...m, avg: m.totalRating / m.count }))
+          .sort((a, b) => (b.avg - a.avg) || (b.count - a.count))
+          .slice(0, 3);
+
+        if (top3.length === 0) {
+          topMenuEl.innerHTML = '<p style="font-size:0.86rem; color:var(--text-muted);">Belum ada menu yang diulas. (Isi kolom Menu saat memberi ulasan)</p>';
+        } else {
+          const medals = ['🥇 #1', '🥈 #2', '🥉 #3'];
+          topMenuEl.innerHTML = top3.map((m, idx) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); margin-bottom:8px;">
+              <div>
+                <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">${medals[idx]}</div>
+                <strong style="font-size:0.95rem; color:var(--primary);">${m.name}</strong>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800; color:#d97706; font-size:0.98rem;">${m.avg.toFixed(1)} ★</div>
+                <div style="font-size:0.75rem; color:var(--text-muted);">${m.count} ulasan</div>
+              </div>
+            </div>
+          `).join('');
+        }
       }
 
       if (total === 0) {
