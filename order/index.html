@@ -1147,7 +1147,18 @@
           document.getElementById('reviewComment').value = '';
           document.getElementById('reviewAnon').checked = false;
           toggleAnonName();
-          function renderReviewMenuOptions() {
+          setRating(5);
+        })
+        .catch(() => {
+          showToast('Gagal mengirim ulasan. Pastikan Rules Firebase untuk reviews sudah di-publish.');
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Ulasan';
+        });
+    }
+
+    function renderReviewMenuOptions() {
       const sel = document.getElementById('reviewMenu');
       if (!sel) return;
       const currentVal = sel.value;
@@ -1159,17 +1170,6 @@
       });
       sel.innerHTML = options.join('');
       if (currentVal) sel.value = currentVal;
-    }
-
-    setRating(5);
-        })
-        .catch(() => {
-          showToast('Gagal mengirim ulasan. Pastikan Rules Firebase untuk reviews sudah di-publish.');
-        })
-        .finally(() => {
-          btn.disabled = false;
-          btn.textContent = 'Kirim Ulasan';
-        });
     }
 
     function loadCustomerReviews() {
