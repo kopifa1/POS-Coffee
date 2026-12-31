@@ -612,7 +612,9 @@
 
         <div class="form-group">
           <label for="reviewMenu">Menu yang Dipesan (Opsional)</label>
-          <input type="text" id="reviewMenu" placeholder="Contoh: Aren Latte" />
+          <select id="reviewMenu">
+            <option value="">-- Pilih Menu (Opsional) --</option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -817,6 +819,7 @@
         menu = data ? (Array.isArray(data) ? data : Object.values(data)) : [];
         renderCategories();
         renderMenu();
+        renderReviewMenuOptions();
       });
 
       db.ref('kopiku/toppings').on('value', (snapshot) => {
@@ -1144,7 +1147,21 @@
           document.getElementById('reviewComment').value = '';
           document.getElementById('reviewAnon').checked = false;
           toggleAnonName();
-          setRating(5);
+          function renderReviewMenuOptions() {
+      const sel = document.getElementById('reviewMenu');
+      if (!sel) return;
+      const currentVal = sel.value;
+      const options = ['<option value="">-- Pilih Menu (Opsional) --</option>'];
+      menu.forEach(m => {
+        if (!m || !m.name) return;
+        const safeName = String(m.name).replace(/"/g, '&quot;');
+        options.push(`<option value="${safeName}">${m.name}</option>`);
+      });
+      sel.innerHTML = options.join('');
+      if (currentVal) sel.value = currentVal;
+    }
+
+    setRating(5);
         })
         .catch(() => {
           showToast('Gagal mengirim ulasan. Pastikan Rules Firebase untuk reviews sudah di-publish.');
