@@ -461,6 +461,72 @@
     }
 
     .toast.show { opacity: 1; }
+
+    /* Ulasan & Rating */
+    .review-section {
+      max-width: 960px;
+      width: 100%;
+      margin: 24px auto 0;
+      padding: 0 16px;
+    }
+
+    .review-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .star-picker {
+      display: flex;
+      gap: 6px;
+      font-size: 1.9rem;
+      cursor: pointer;
+      margin: 6px 0 12px;
+      user-select: none;
+    }
+
+    .star-picker span {
+      color: var(--border);
+      transition: color 0.15s;
+    }
+
+    .star-picker span.active {
+      color: #d97706;
+    }
+
+    .anon-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+      margin: 8px 0 12px;
+      font-weight: 500;
+    }
+
+    .anon-toggle input {
+      width: auto;
+      transform: scale(1.15);
+    }
+
+    .review-item {
+      border-top: 1px solid var(--surface-alt);
+      padding: 12px 0;
+    }
+
+    .review-item:first-child {
+      border-top: none;
+    }
+
+    .review-stars {
+      color: #d97706;
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
   </style>
 </head>
 <body>
@@ -511,6 +577,63 @@
       <p style="color:var(--text-muted); font-size:0.9rem;">Memuat menu...</p>
     </div>
   </main>
+
+  <!-- ULASAN & RATING -->
+  <section class="review-section" id="reviewSection">
+    <div class="review-card">
+      <div class="card-title" style="margin-bottom:4px;">
+        <span>Beri Ulasan &amp; Rating</span>
+      </div>
+      <p style="font-size:0.84rem; color:var(--text-muted); margin-bottom:12px;">
+        Bagaimana pengalaman ngopi di Kopifa?
+      </p>
+      <form onsubmit="submitReview(event)">
+        <div class="form-group">
+          <label>Rating Bintang</label>
+          <div class="star-picker" id="starPicker">
+            <span data-val="1" onclick="setRating(1)">★</span>
+            <span data-val="2" onclick="setRating(2)">★</span>
+            <span data-val="3" onclick="setRating(3)">★</span>
+            <span data-val="4" onclick="setRating(4)">★</span>
+            <span data-val="5" onclick="setRating(5)">★</span>
+          </div>
+          <input type="hidden" id="reviewRating" value="5" />
+        </div>
+
+        <label class="anon-toggle">
+          <input type="checkbox" id="reviewAnon" onchange="toggleAnonName()" />
+          <span>Kirim sebagai <strong>Anonim</strong> (sembunyikan nama saya)</span>
+        </label>
+
+        <div class="form-group" id="reviewNameGroup">
+          <label for="reviewName">Nama Anda</label>
+          <input type="text" id="reviewName" placeholder="Contoh: Budi" required />
+        </div>
+
+        <div class="form-group">
+          <label for="reviewMenu">Menu yang Dipesan (Opsional)</label>
+          <input type="text" id="reviewMenu" placeholder="Contoh: Aren Latte" />
+        </div>
+
+        <div class="form-group">
+          <label for="reviewComment">Komentar / Ulasan</label>
+          <textarea id="reviewComment" rows="3" placeholder="Tulis pengalaman Anda di sini..." required></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" id="submitReviewBtn">Kirim Ulasan</button>
+      </form>
+    </div>
+
+    <div class="review-card">
+      <div class="card-title" style="margin-bottom:8px;">
+        <span>Ulasan Pelanggan</span>
+        <span id="customerAvgRating" style="font-weight:700; color:#d97706; font-size:0.95rem;">0.0 ★ (0)</span>
+      </div>
+      <div id="customerReviewList">
+        <p style="font-size:0.86rem; color:var(--text-muted);">Belum ada ulasan.</p>
+      </div>
+    </div>
+  </section>
 
   <!-- Floating Cart Bar -->
   <div class="cart-bar" id="cartBar" onclick="openCartModal()">
@@ -968,6 +1091,111 @@
       document.getElementById('successModal').classList.remove('open');
     }
 
+    // --- Ulasan & Rating ---
+    let selectedRating = 5;
+
+    function setRating(val) {
+      selectedRating = val;
+      document.getElementById('reviewRating').value = val;
+      document.querySelectorAll('#starPicker span').forEach(sp => {
+        sp.classList.toggle('active', Number(sp.dataset.val) <= val);
+      });
+    }
+
+    function toggleAnonName() {
+      const isAnon = document.getElementById('reviewAnon').checked;
+      const nameGroup = document.getElementById('reviewNameGroup');
+      const nameInput = document.getElementById('reviewName');
+      if (isAnon) {
+        nameGroup.style.display = 'none';
+        nameInput.required = false;
+        nameInput.value = '';
+      } else {
+        nameGroup.style.display = 'block';
+        nameInput.required = true;
+      }
+    }
+
+    function submitReview(e) {
+      e.preventDefault();
+      const btn = document.getElementById('submitReviewBtn');
+      const isAnon = document.getElementById('reviewAnon').checked;
+      const rawName = document.getElementById('reviewName').value.trim();
+      const name = isAnon ? 'Anonim' : (rawName || 'Anonim');
+      const menuText = document.getElementById('reviewMenu').value.trim();
+      const comment = document.getElementById('reviewComment').value.trim();
+
+      btn.disabled = true;
+      btn.textContent = 'Mengirim...';
+
+      const reviewObj = {
+        name,
+        rating: Number(selectedRating || 5),
+        menu: menuText,
+        comment,
+        date: new Date().toISOString()
+      };
+
+      db.ref('kopiku/reviews').push(reviewObj)
+        .then(() => {
+          showToast('Terima kasih! Ulasan Anda berhasil dikirim.');
+          document.getElementById('reviewName').value = '';
+          document.getElementById('reviewMenu').value = '';
+          document.getElementById('reviewComment').value = '';
+          document.getElementById('reviewAnon').checked = false;
+          toggleAnonName();
+          setRating(5);
+        })
+        .catch(() => {
+          showToast('Gagal mengirim ulasan. Pastikan Rules Firebase untuk reviews sudah di-publish.');
+        })
+        .finally(() => {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Ulasan';
+        });
+    }
+
+    function loadCustomerReviews() {
+      db.ref('kopiku/reviews').on('value', (snap) => {
+        const data = snap.val();
+        const listEl = document.getElementById('customerReviewList');
+        const avgEl = document.getElementById('customerAvgRating');
+        if (!listEl || !avgEl) return;
+
+        const arr = data
+          ? Object.values(data).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))
+          : [];
+        const total = arr.length;
+        const avg = total > 0 ? arr.reduce((s, r) => s + Number(r.rating || 0), 0) / total : 0;
+
+        avgEl.textContent = `${avg.toFixed(1)} ★ (${total})`;
+
+        if (total === 0) {
+          listEl.innerHTML = '<p style="font-size:0.86rem; color:var(--text-muted);">Belum ada ulasan.</p>';
+          return;
+        }
+
+        listEl.innerHTML = arr.map(r => {
+          const rVal = Math.max(0, Math.min(5, Math.round(Number(r.rating || 0))));
+          const stars = '★'.repeat(rVal) + '☆'.repeat(5 - rVal);
+          const dateStr = r.date ? new Date(r.date).toLocaleDateString('id-ID') : '';
+          return `
+            <div class="review-item">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong>${r.name || 'Anonim'}</strong>
+                <span style="font-size:0.75rem; color:var(--text-muted);">${dateStr}</span>
+              </div>
+              <div class="review-stars">${stars}</div>
+              ${r.menu ? `<div style="font-size:0.78rem; color:var(--text-muted); margin:2px 0;">Menu: ${r.menu}</div>` : ''}
+              <p style="font-size:0.88rem; margin-top:4px;">${r.comment || ''}</p>
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    setRating(5);
+    loadCustomerReviews();
     loadData();
   </script>
 </body>
