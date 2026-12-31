@@ -1122,6 +1122,18 @@
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">
+          <span>Menu Paling Sering Dipesan (Berdasarkan Transaksi)</span>
+          <span class="badge badge-ok" id="mostOrderedBadge">0 menu</span>
+        </div>
+        <div id="mostOrderedMenuContainer">
+          <p style="font-size:0.86rem; color:var(--text-muted);">Belum ada data transaksi.</p>
+        </div>
+      </div>
+
+
+
       <div class="card">
         <div class="card-title">
           <span>Daftar Ulasan Pelanggan</span>
@@ -2252,12 +2264,16 @@
         reviews.forEach(r => {
           const raw = String(r.menu || '').trim();
           if (!raw) return;
-          const key = raw.toLowerCase();
-          if (!menuMap[key]) {
-            menuMap[key] = { name: raw, count: 0, totalRating: 0 };
-          }
-          menuMap[key].count += 1;
-          menuMap[key].totalRating += Number(r.rating || 0);
+          // Pisahkan jika customer memilih lebih dari 1 menu (dipisahkan koma)
+          const menuItems = raw.split(',').map(s => s.trim()).filter(Boolean);
+          menuItems.forEach(item => {
+            const key = item.toLowerCase();
+            if (!menuMap[key]) {
+              menuMap[key] = { name: item, count: 0, totalRating: 0 };
+            }
+            menuMap[key].count += 1;
+            menuMap[key].totalRating += Number(r.rating || 0);
+          });
         });
 
         const top3 = Object.values(menuMap)
@@ -2278,6 +2294,31 @@
               <div style="text-align:right;">
                 <div style="font-weight:800; color:#d97706; font-size:0.98rem;">${m.avg.toFixed(1)} ★</div>
                 <div style="font-size:0.75rem; color:var(--text-muted);">${m.count} ulasan</div>
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      // Hitung Menu Paling Sering Dipesan (dari seluruh transaksi)
+      const mostOrderedEl = document.getElementById('mostOrderedMenuContainer');
+      const mostOrderedBadge = document.getElementById('mostOrderedBadge');
+      if (mostOrderedEl) {
+        const orderRecap = getMenuRecap(transactions);
+        if (mostOrderedBadge) mostOrderedBadge.textContent = `${orderRecap.length} menu`;
+        if (orderRecap.length === 0) {
+          mostOrderedEl.innerHTML = '<p style="font-size:0.86rem; color:var(--text-muted);">Belum ada data transaksi.</p>';
+        } else {
+          const topOrdered = orderRecap.slice(0, 5);
+          mostOrderedEl.innerHTML = topOrdered.map((m, idx) => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border:1px solid var(--border); border-radius:10px; background:var(--bg); margin-bottom:8px;">
+              <div>
+                <div style="font-size:0.75rem; font-weight:700; color:var(--text-muted);">#${idx + 1} Paling Laris</div>
+                <strong style="font-size:0.95rem; color:var(--primary);">${m.name}</strong>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-weight:800; color:var(--primary); font-size:0.98rem;">${m.qty} botol</div>
+                <div style="font-size:0.75rem; color:var(--text-muted);">${formatRp(m.revenue)}</div>
               </div>
             </div>
           `).join('');
