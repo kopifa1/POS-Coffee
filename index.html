@@ -653,6 +653,36 @@
       opacity: 1;
     }
 
+    /* Reviews & Star Rating */
+    .star-text {
+      color: #d97706;
+      font-size: 1rem;
+      letter-spacing: 1px;
+      white-space: nowrap;
+    }
+
+    .review-dist-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .review-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-alt);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .review-bar-fill {
+      height: 100%;
+      background: #d97706;
+      border-radius: 99px;
+    }
+
     /* Print / Thermal Receipt Mode (58mm) */
     .print-area {
       display: none;
@@ -755,6 +785,7 @@
       <button type="button" class="nav-btn active" onclick="switchTab('pos', this)">Kasir</button>
       <button type="button" class="nav-btn" onclick="switchTab('manage', this)">Kelola Menu &amp; Topping</button>
       <button type="button" class="nav-btn" onclick="switchTab('reports', this)">Laporan &amp; Riwayat</button>
+      <button type="button" class="nav-btn" onclick="switchTab('reviews', this)">Ulasan &amp; Rating</button>
       <button type="button" class="nav-btn" onclick="switchTab('backup', this)">Backup &amp; Restore</button>
       <button type="button" class="nav-btn" onclick="firebase.auth().signOut()">Logout</button>
     </nav>
@@ -1046,6 +1077,48 @@
       </div>
     </section>
 
+    <!-- TAB: ULASAN & RATING -->
+    <section id="tab-reviews" class="tab-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Rata-rata Rating</div>
+          <div class="stat-value" id="statAvgRating">0.0 / 5.0</div>
+          <div class="star-text" id="statAvgStars" style="margin-top:4px;">☆☆☆☆☆</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Ulasan Masuk</div>
+          <div class="stat-value" id="statTotalReviews">0</div>
+          <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">Dari halaman customer (/order/)</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:20px; max-width:560px;">
+        <div class="card-title">Distribusi Bintang</div>
+        <div id="reviewDistContainer"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Daftar Ulasan Pelanggan</span>
+          <span class="badge badge-ok" id="reviewsCountBadge">0 ulasan</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Nama</th>
+                <th>Rating</th>
+                <th>Menu / Catatan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="reviewsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 4: BACKUP & RESTORE -->
     <section id="tab-backup" class="tab-section">
       <div class="card" style="max-width: 640px;">
@@ -1201,6 +1274,7 @@
     let toppings = [];
     let transactions = [];
     let expenses = [];
+    let reviews = [];
     let cart = [];
     let reportRange = 'today'; // 'today' | 'yesterday' | '7d' | '30d' | 'all' | 'date'
     let activeCategory = 'Semua';
@@ -1284,6 +1358,17 @@
         fDateEl.value = getLocalDateStr();
       }
 
+      db.ref('kopiku/reviews').on('value', (snapshot) => {
+        const data = snapshot.val();
+        if (data) {
+          reviews = Object.entries(data).map(([key, val]) => ({ ...val, _key: key }));
+          reviews.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+        } else {
+          reviews = [];
+        }
+        renderReviews();
+      });
+
       db.ref('kopiku/settings').on('value', (snapshot) => {
         const s = snapshot.val() || { showSize: true, showTemp: true };
         const elSize = document.getElementById('toggleShowSize');
@@ -1328,6 +1413,7 @@
       if (tab === 'pos') { renderCategories(); renderPOSMenu(); renderCart(); }
       if (tab === 'manage') { renderManageMenu(); renderManageToppings(); }
       if (tab === 'reports') { renderReports(); }
+      if (tab === 'reviews') { renderReviews(); }
     }
 
     function renderCategories() {
@@ -2094,6 +2180,72 @@
       a.href = URL.createObjectURL(blob);
       a.download = `kopifa-pos-laporan-${fileSuffix}.csv`;
       a.click();
+    }
+
+    function renderStarsText(rating) {
+      const r = Math.max(0, Math.min(5, Math.round(Number(rating || 0))));
+      return '★'.repeat(r) + '☆'.repeat(5 - r);
+    }
+
+    function renderReviews() {
+      const total = reviews.length;
+      const avg = total > 0 ? reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / total : 0;
+
+      const avgEl = document.getElementById('statAvgRating');
+      const starsEl = document.getElementById('statAvgStars');
+      const totalEl = document.getElementById('statTotalReviews');
+      const badgeEl = document.getElementById('reviewsCountBadge');
+      const distEl = document.getElementById('reviewDistContainer');
+      const tbody = document.getElementById('reviewsTable');
+
+      if (!tbody) return;
+      if (avgEl) avgEl.textContent = `${avg.toFixed(1)} / 5.0`;
+      if (starsEl) starsEl.textContent = renderStarsText(avg);
+      if (totalEl) totalEl.textContent = total;
+      if (badgeEl) badgeEl.textContent = `${total} ulasan`;
+
+      if (distEl) {
+        const rows = [];
+        for (let star = 5; star >= 1; star--) {
+          const count = reviews.filter(r => Math.round(Number(r.rating || 0)) === star).length;
+          const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+          rows.push(`
+            <div class="review-dist-row">
+              <span style="min-width:52px; font-weight:700;">${star} ★</span>
+              <div class="review-bar-bg"><div class="review-bar-fill" style="width:${pct}%;"></div></div>
+              <span style="min-width:44px; text-align:right; color:var(--text-muted);">${count} (${pct}%)</span>
+            </div>
+          `);
+        }
+        distEl.innerHTML = rows.join('');
+      }
+
+      if (total === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-muted);">Belum ada ulasan dari customer.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = reviews.map(r => {
+        const dateStr = r.date ? new Date(r.date).toLocaleString('id-ID') : '-';
+        const menuLabel = r.menu ? `<div style="font-size:0.76rem; font-weight:700; color:var(--primary); margin-bottom:2px;">Menu: ${r.menu}</div>` : '';
+        const comment = r.comment ? r.comment : '<span style="color:var(--text-muted); font-style:italic;">(Tanpa komentar)</span>';
+        return `
+          <tr>
+            <td>${dateStr}</td>
+            <td><strong>${r.name || 'Anonim'}</strong></td>
+            <td><span class="star-text">${renderStarsText(r.rating)}</span> <span style="font-weight:700;">${Number(r.rating || 0)}/5</span></td>
+            <td>${menuLabel}${comment}</td>
+            <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteReview('${r._key}')">Hapus</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function deleteReview(key) {
+      if (!key) return;
+      db.ref('kopiku/reviews/' + key).remove()
+        .then(() => showToast('Ulasan berhasil dihapus'))
+        .catch(() => showToast('Gagal menghapus ulasan'));
     }
 
     function exportJSON() {
